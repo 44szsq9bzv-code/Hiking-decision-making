@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Weather-Based Go/No-Go Checklist for Hiking</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    :root {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+        sans-serif;
+      line-height: 1.5;
+      color: #0f172a;
+      background-color: #f1f5f9;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      display: flex;
+      justify-content: center;
+    }
+
+    .app {
+      max-width: 900px;
+      width: 100%;
+      padding: 24px;
+      box-sizing: border-box;
+    }
+
+    .card {
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.08);
+      border: 1px solid #e2e8f0;
+    }
+
+    h1 {
+      font-size: 1.7rem;
+      margin-bottom: 0.5rem;
+    }
+
+    h2 {
+      font-size: 1.2rem;
+      margin-top: 1.5rem;
+      margin-bottom: 0.75rem;
+    }
+
+    p.subtitle {
+      margin-top: 0;
+      margin-bottom: 1rem;
+      color: #64748b;
+      font-size: 0.95rem;
+    }
+
+    .criteria-list {
+      margin-top: 1rem;
+      border-top: 1px solid #e2e8f0;
+    }
+
+    .criterion {
+      padding: 12px 0;
+      display: grid;
+      grid-template-columns: 1.4fr 1.3fr 160px;
+      gap: 12px;
+      align-items: flex-start;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .criterion-title {
+      font-weight: 600;
+      font-size: 0.95rem;
+      margin-bottom: 2px;
+    }
+
+    .criterion-desc {
+      font-size: 0.85rem;
+      color: #64748b;
+    }
+
+    .criterion-go,
+    .criterion-nogo {
+      font-size: 0.85rem;
+      margin-bottom: 4px;
+    }
+
+    .criterion-go span {
+      color: #15803d;
+      font-weight: 600;
+    }
+
+    .criterion-nogo span {
+      color: #b91c1c;
+      font-weight: 600;
+    }
+
+    .choice-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.9rem;
+    }
+
+    .choice-group label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    .choice-group input {
+      cursor: pointer;
+    }
+
+    .summary {
+      margin-top: 18px;
+      padding: 16px;
+      border-radius: 12px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      font-size: 0.95rem;
+    }
+
+    .summary-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-bottom: 8px;
+    }
+
+    .summary-pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      background: #e2e8f0;
+      color: #0f172a;
+    }
+
+    .summary-pill.go {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .summary-pill.nogo {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    .summary-pill.neutral {
+      background: #e2e8f0;
+      color: #475569;
+    }
+
+    .result-box {
+      margin-top: 8px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+
+    .result-safe {
+      background: #dcfce7;
+      color: #166534;
+      border: 1px solid #bbf7d0;
+    }
+
+    .result-caution {
+      background: #fef9c3;
+      color: #854d0e;
+      border: 1px solid #fef08a;
+    }
+
+    .result-danger {
+      background: #fee2e2;
+      color: #b91c1c;
+      border: 1px solid #fecaca;
+    }
+
+    .buttons {
+      margin-top: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    button {
+      border-radius: 999px;
+      border: none;
+      padding: 8px 14px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-primary {
+      background: #0f766e;
+      color: white;
+    }
+
+    .btn-secondary {
+      background: #e2e8f0;
+      color: #0f172a;
+    }
+
+    button:hover {
+      filter: brightness(0.97);
+    }
+
+    @media (max-width: 700px) {
+      .criterion {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="card">
+      <h1>Weather-Based Go/No-Go Checklist for Hiking</h1>
+      <p class="subtitle">
+        Check each item below based on today’s weather and your preparation.
+        The tool will count how many “Go” and “No-Go” conditions you have and
+        recommend whether you should proceed, modify, or cancel the hike.
+      </p>
+
+      <div class="criteria-list" id="criteriaList">
+        <!-- Criteria will be injected by JavaScript -->
+      </div>
+
+      <div class="summary" id="summaryBox">
+        <div class="summary-row">
+          <span class="summary-pill go" id="goCountPill">Go: 0</span>
+          <span class="summary-pill nogo" id="noGoCountPill">No-Go: 0</span>
+          <span class="summary-pill neutral" id="notSetCountPill">
+            Not set: 10
+          </span>
+        </div>
+        <div class="summary-row">
+          <span class="summary-pill" id="scorePill">Safety score: 0 / 10</span>
+        </div>
+        <div class="result-box result-caution" id="resultBox">
+          Start selecting conditions to see a recommendation.
+        </div>
+      </div>
+
+      <div class="buttons">
+        <button class="btn-primary" onclick="evaluateChecklist()">
+          🔍 Recalculate Recommendation
+        </button>
+        <button class="btn-secondary" onclick="resetChecklist()">
+          ♻️ Reset All
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const criteria = [
+      {
+        id: "warnings",
+        title: "Weather Warnings",
+        go: "No wind, rainfall, or storm warnings in the hiking area.",
+        nogo: "Any active warning issued by Environment Canada.",
+      },
+      {
+        id: "visibility",
+        title: "Visibility",
+        go: "Visibility greater than 1–2 km; no dense fog or whiteout.",
+        nogo: "Fog, low cloud, heavy rain, or blowing snow reducing visibility.",
+      },
+      {
+        id: "wind",
+        title: "Wind Speed",
+        go: "Sustained wind below 30 km/h and gusts below 40 km/h.",
+        nogo: "Ridge gusts above 40 km/h.",
+      },
+      {
+        id: "precipitation",
+        title: "Precipitation",
+        go: "Precipitation probability below 50% during hiking hours.",
+        nogo:
+          "Heavy rain, snow, freezing rain, or thunderstorms expected.",
+      },
+      {
+        id: "temperature",
+        title: "Temperature & Freezing Level",
+        go: "Summit temperature above 0°C; freezing level above trail elevation.",
+        nogo:
+          "Freezing level below ~600 m or clearly icy conditions at trail altitude.",
+      },
+      {
+        id: "fronts",
+        title: "Frontal Systems",
+        go: "No major warm or cold front expected within the next 6–12 hours.",
+        nogo:
+          "Approaching front on satellite/forecast maps (sudden change likely).",
+      },
+      {
+        id: "daylight",
+        title: "Daylight",
+        go: "Enough daylight to complete the trail safely before dark.",
+        nogo:
+          "High chance of hiking in darkness (especially in winter months).",
+      },
+      {
+        id: "gear",
+        title: "Preparedness & Gear",
+        go: "Waterproof layers, navigation tools, food, water, extra clothing, traction if needed.",
+        nogo:
+          "Missing key gear needed for rain, cold, or sudden weather changes.",
+      },
+      {
+        id: "communication",
+        title: "Communication",
+        go: "Someone knows your route and expected return time.",
+        nogo: "No one knows where you are going or when you will return.",
+      },
+      {
+        id: "condition",
+        title: "Physical Condition",
+        go: "Well-rested, hydrated, fueled, and properly dressed.",
+        nogo:
+          "Fatigued, dehydrated, poorly fueled, or not dressed for the conditions.",
+      },
+    ];
+
+    function createCriterionRow(c) {
+      const div = document.createElement("div");
+      div.className = "criterion";
+      div.innerHTML = `
+        <div>
+          <div class="criterion-title">${c.title}</div>
+        </div>
+        <div>
+          <div class="criterion-go"><span>Go:</span> ${c.go}</div>
+          <div class="criterion-nogo"><span>No-Go:</span> ${c.nogo}</div>
+        </div>
+        <div class="choice-group">
+          <label>
+            <input type="radio" name="${c.id}" value="go" onchange="evaluateChecklist()" />
+            Mark as Go
+          </label>
+          <label>
+            <input type="radio" name="${c.id}" value="nogo" onchange="evaluateChecklist()" />
+            Mark as No-Go
+          </label>
+          <label>
+            <input type="radio" name="${c.id}" value="unset" checked onchange="evaluateChecklist()" />
+            Not set / Not sure
+          </label>
+        </div>
+      `;
+      return div;
+    }
+
+    function initChecklist() {
+      const container = document.getElementById("criteriaList");
+      criteria.forEach((c) => {
+        container.appendChild(createCriterionRow(c));
+      });
+      evaluateChecklist();
+    }
+
+    function evaluateChecklist() {
+      let goCount = 0;
+      let noGoCount = 0;
+      let unsetCount = 0;
+
+      criteria.forEach((c) => {
+        const inputs = document.querySelectorAll(
+          `input[name="${c.id}"]`
+        );
+        let value = "unset";
+        inputs.forEach((input) => {
+          if (input.checked) {
+            value = input.value;
+          }
+        });
+        if (value === "go") goCount++;
+        else if (value === "nogo") noGoCount++;
+        else unsetCount++;
+      });
+
+      const totalConsidered = goCount + noGoCount;
+      const scorePill = document.getElementById("scorePill");
+      const goPill = document.getElementById("goCountPill");
+      const noGoPill = document.getElementById("noGoCountPill");
+      const notSetPill = document.getElementById("notSetCountPill");
+      const resultBox = document.getElementById("resultBox");
+
+      goPill.textContent = `Go: ${goCount}`;
+      noGoPill.textContent = `No-Go: ${noGoCount}`;
+      notSetPill.textContent = `Not set: ${unsetCount}`;
+      scorePill.textContent = `Safety score: ${goCount} / ${criteria.length}`;
+
+      // Decide recommendation
+      resultBox.classList.remove(
+        "result-safe",
+        "result-caution",
+        "result-danger"
+      );
+
+      if (totalConsidered === 0) {
+        resultBox.classList.add("result-caution");
+        resultBox.textContent =
+          "Start marking each item as Go or No-Go to see a recommendation.";
+        return;
+      }
+
+      if (noGoCount >= 5) {
+        resultBox.classList.add("result-danger");
+        resultBox.textContent =
+          "Recommendation: Cancel the hike. Too many No-Go conditions are present.";
+      } else if (noGoCount >= 3) {
+        resultBox.classList.add("result-caution");
+        resultBox.textContent =
+          "Recommendation: Modify or postpone the hike. Conditions are marginal.";
+      } else {
+        resultBox.classList.add("result-safe");
+        resultBox.textContent =
+          "Recommendation: Conditions look acceptable, but stay alert and monitor changes.";
+      }
+    }
+
+    function resetChecklist() {
+      criteria.forEach((c) => {
+        const unset = document.querySelector(
+          `input[name="${c.id}"][value="unset"]`
+        );
+        if (unset) unset.checked = true;
+      });
+      evaluateChecklist();
+    }
+
+    // Initialize on load
+    initChecklist();
+  </script>
+</body>
+</html>
